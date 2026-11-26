@@ -57,6 +57,7 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
    </div>
    <dl className="dsm-assignment">
     <div><MapPin size={19}/><span><dt>Station</dt><dd>{data.station.name}</dd></span></div>
+    <div><IdCard size={19}/><span><dt>Employee name</dt><dd>{profile.name??profile.email}</dd></span></div>
     <div><IdCard size={19}/><span><dt>Employee ID</dt><dd className="numeric">{profile.employeeId}</dd></span></div>
     <div><Fuel size={19}/><span><dt>Assigned pump</dt><dd>{bay?.name??'Unassigned'}</dd></span></div>
    </dl>

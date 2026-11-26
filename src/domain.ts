@@ -1,0 +1,33 @@
+export const nozzles = ['petrol-1','petrol-2','diesel-1','diesel-2'] as const;
+export const nozzleLabels = ['Petrol - 1','Petrol - 2','Diesel - 1','Diesel - 2'];
+export const fuels = ['petrol','diesel'] as const;
+export const payments = ['Cash','UPI','Card','Fleet Credit'];
+export const collections = ['Cash','UPI','Card','OTP','Advance','Credit Sales'];
+export const denominations = [500,200,100,50,20,10,5,2,1];
+export type Role = 'admin'|'manager'|'dsm';
+export type Staff = {uid:string; email:string; stationId:string; employeeId:string; role:Role; bayId?:string};
+export type Reading = {opening:string; closing:string; testing:string};
+export type CreditEntry = {id:string; uid:string; fleetId:string; creditor:string; fuel:'petrol'|'diesel'; litres:number; rate:number; amount:number; date:string; createdAt:number};
+export type CardEntry = {id:string; uid:string; amount:number; date:string; createdAt:number};
+export type Shift = {id:string; uid:string; email:string; employeeId:string; bayId:string; date:string; status:'Pending'|'Approved'|'Reversed'; createdAt?:number; nozzleIds?:string[]; readings:Reading[]; payment:number[]; fleetId:string; creditEntries?:CreditEntry[]; cardEntries?:CardEntry[]};
+export type Row = {id:string; name:string; amount:number; fuel?:string; date?:string; pump?:number; nozzleIds?:string[]};
+export type Daily = {id:string; date:string; station:string; staff:string; rates:number[]; readings:Reading[]; payment:number[]; stock:string[][]; expenses:number; remarks:string; signoffs:string[]; finalized:boolean};
+export type Station = {name:string; rates:number[]};
+export type Data = {station:Station; shifts:Shift[]; dailyRecords:Daily[]; tanks:Row[]; deliveries:Row[]; fleetAccounts:Row[]; expenses:Row[]; dutyBays:Row[]; staff:Staff[]; creditEntries:CreditEntry[]; cardEntries:CardEntry[]};
+export type Table = 'tanks'|'deliveries'|'fleetAccounts'|'expenses'|'dutyBays';
+export const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
+export const blankReadings = (n:number) => Array.from({length:n},()=>({opening:'',closing:'',testing:''}));
+export const number = (value:string|number) => Number(value)||0;
+export const round = (value:number) => Math.round((value+Number.EPSILON)*1000)/1000;
+export const currencyAmount = (value:number) => Math.round((value+Number.EPSILON)*100)/100;
+export const net = (r:Reading) => r.opening === '' || r.closing === '' ? null : round(+r.closing - +r.opening - number(r.testing));
+export const total = (items:number[]) => items.reduce((a,b)=>a+b,0);
+export const fuelTotals = (rows:Reading[]) => fuels.map(fuel=>round(total(rows.map((row,i)=>nozzles[i%4].startsWith(fuel)?net(row)??0:0))));
+export const money = (value:number) => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(value);
+export const litres = (value:number) => new Intl.NumberFormat('en-IN',{maximumFractionDigits:3}).format(value);
+export const blankDaily = (station:Station):Daily => ({id:'',date:today(),station:station.name,staff:'',rates:[...station.rates],readings:blankReadings(8),payment:[0,0,0,0,0,0],stock:[['','',''],['','','']],expenses:0,remarks:'',signoffs:['','',''],finalized:false});
+export const empty = ():Data => ({station:{name:'',rates:[0,0]},shifts:[],dailyRecords:[],tanks:[],deliveries:[],fleetAccounts:[],expenses:[],dutyBays:[],staff:[],creditEntries:[],cardEntries:[]});
+export const destinations:Record<Role,string> = {admin:'/station',manager:'/daily',dsm:'/duty'};
+export const allowed = (path:string, role:Role) => role==='dsm'?path==='/duty':role==='manager'?path!=='/station'&&path!=='/duty':path!=='/duty';
+
+

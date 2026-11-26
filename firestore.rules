@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function ownProfile() {
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
+    }
+    function member(stationId) {
+      return verified() && ownProfile().stationId == stationId
+        && ownProfile().email == request.auth.token.email
+        && ownProfile().role in ['admin', 'manager', 'dsm'];
+    }
+    function supervisor(stationId) {
+      return member(stationId) && ownProfile().role in ['admin', 'manager'];
+    }
+    match /profiles/{uid} {
+      allow get: if verified() && request.auth.uid == uid;
+    }
+    match /stations/{stationId} {
+      allow get: if member(stationId);
+      match /shifts/{id} {
+        allow read: if supervisor(stationId)
+          || (member(stationId) && ownProfile().role == 'dsm' && resource.data.uid == request.auth.uid);
+      }
+      match /dutyBays/{id} {
+        allow read: if supervisor(stationId);
+        allow get: if member(stationId) && ownProfile().role == 'dsm' && ownProfile().bayId == id;
+      }
+      match /fleetDirectory/{id} {
+        allow read: if member(stationId);
+      }
+      match /creditEntries/{id} {
+        allow read: if member(stationId) && ownProfile().role == 'dsm'
+          && resource.data.uid == request.auth.uid;
+      }
+      match /cardEntries/{id} {
+        allow read: if member(stationId) && ownProfile().role == 'dsm'
+          && resource.data.uid == request.auth.uid;
+      }
+      match /{table}/{id} {
+        allow read: if table in ['dailyRecords','tanks','deliveries','fleetAccounts','expenses','staff'] && supervisor(stationId);
+      }
+    }
+  }
+}
+

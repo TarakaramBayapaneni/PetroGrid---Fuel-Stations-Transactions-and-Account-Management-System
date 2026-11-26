@@ -1,0 +1,36 @@
+.manager-daily{gap:16px;grid-template-columns:minmax(0,1fr)}
+.manager-hero{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:19px 22px;background:#fff;border:1px solid #dce4ec;border-radius:12px}
+.manager-hero h1{font-size:clamp(1.4rem,2.5vw,2.05rem);line-height:1.12;letter-spacing:-.045em}
+.manager-context{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:8px;color:#53677b;font-size:.87rem}
+.manager-context .status{font-size:.78rem}
+.manager-tools{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+.manager-tools .secondary,.manager-tools .primary{white-space:nowrap;min-height:37px;padding:7px 10px;font-size:.86rem}
+.manager-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+.manager-overview>div{display:flex;align-items:flex-start;gap:11px;padding:13px;background:#fff;border:1px solid #dce4ec;border-radius:10px;min-width:0}
+.manager-overview .manager-kpi-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:8px;background:#edf3f8;color:#355a77}
+.manager-overview>div:nth-child(2) .manager-kpi-icon{background:#fff1d9;color:#80500b}
+.manager-overview .manager-balanced .manager-kpi-icon{background:#dff4e8;color:#17613d}
+.manager-overview .manager-short .manager-kpi-icon{background:#fbe7e5;color:#9b3034}
+.manager-overview .manager-excess .manager-kpi-icon{background:#fff1d9;color:#80500b}
+.manager-overview>div>div{min-width:0}
+.manager-overview dt{color:#526a80;font-size:.84rem;font-weight:650}
+.manager-overview dd{font:700 clamp(.94rem,1.8vw,1.36rem)/1.3 "Cascadia Mono",Consolas,monospace;color:#152e45;overflow-wrap:anywhere;margin-top:2px}
+.manager-daily .panel-heading h2{font-size:1.14rem}
+.manager-daily .panel{padding:16px 18px}
+.manager-daily .daily-pumps{min-width:0}
+.manager-daily .daily-pumps .table-scroll{border:1px solid #dce4ec;border-radius:8px}
+.manager-daily .daily-pumps table{min-width:650px}
+.manager-daily .daily-pumps thead th{padding-block:8px}
+.manager-daily .daily-pumps tbody tr:nth-child(5)>*{border-top:2px solid #cfdbe6}
+.manager-daily .daily-pumps tbody tr:last-child>*{border-bottom:0}
+.manager-daily .daily-pumps tbody td:nth-last-child(3){background:#f1f6fa;font-weight:650}
+.manager-daily .daily-pumps tbody td:last-child{font-weight:650;color:#20384d}
+.manager-daily .daily-pumps .metric:last-child{background:#fff2da;border-color:#eed6a9}
+.manager-daily .manager-register{scroll-margin-top:14px}
+.manager-register-empty{padding:12px;border-radius:7px;background:#f3f6f9;color:#53677b;font-size:.89rem}
+@media(max-width:950px){.manager-hero{flex-direction:column;gap:12px}.manager-tools{justify-content:flex-start}}
+@media(max-width:560px){.manager-hero{padding:13px}.manager-daily .panel{padding:12px}.manager-overview{gap:6px}.manager-overview>div{padding:7px;flex-direction:column;gap:5px}.manager-overview .manager-kpi-icon{width:25px;height:25px}.manager-overview .manager-kpi-icon svg{width:15px}.manager-overview dt{font-size:.73rem}.manager-overview dd{font-size:.86rem}}
+@media print{.manager-daily{gap:6px}.manager-hero{display:block;padding:0;border:0}.manager-hero h1{font-size:18px}.manager-context{display:none}.manager-daily .panel{padding:6px 8px}.manager-daily .daily-pumps table{min-width:0}.manager-daily .daily-pumps thead th{padding-block:3px}}
+
+
+

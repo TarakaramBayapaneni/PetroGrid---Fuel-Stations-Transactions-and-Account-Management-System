@@ -10,11 +10,11 @@ export type Reading = {opening:string; closing:string; testing:string};
 export type CreditEntry = {id:string; uid:string; fleetId:string; creditor:string; fuel:'petrol'|'diesel'; litres:number; rate:number; amount:number; date:string; createdAt:number};
 export type ExpenseEntry = {id:string; uid:string; remark:string; amount:number; date:string; createdAt:number};
 export type CardEntry = {id:string; uid:string; amount:number; date:string; createdAt:number};
-export type Shift = {id:string; uid:string; email:string; employeeId:string; bayId:string; date:string; status:'Pending'|'Approved'|'Reversed'; createdAt?:number; nozzleIds?:string[]; readings:Reading[]; payment:number[]; fleetId:string; expenseAmount?:number; expenseRemark?:string; expenseEntries?:ExpenseEntry[]; advanceEntries?:ExpenseEntry[]; advanceAmount?:number; lubesAmount?:number; lubesEntries?:ExpenseEntry[]; otpAmount?:number; otpEntries?:ExpenseEntry[]; creditEntries?:CreditEntry[]; cardEntries?:CardEntry[]};
+export type Shift = {id:string; uid:string; email:string; employeeId:string; bayId:string; date:string; status:'Pending'|'Approved'|'Reversed'; createdAt?:number; nozzleIds?:string[]; readings:Reading[]; payment:number[]; fleetId:string; amountDue?:number; expenseAmount?:number; expenseRemark?:string; expenseEntries?:ExpenseEntry[]; advanceEntries?:ExpenseEntry[]; advanceAmount?:number; lubesAmount?:number; lubesEntries?:ExpenseEntry[]; otpAmount?:number; otpEntries?:ExpenseEntry[]; upiEntries?:CardEntry[]; creditEntries?:CreditEntry[]; cardEntries?:CardEntry[]};
 export type Row = {id:string; name:string; amount:number; fuel?:string; date?:string; pump?:number; nozzleIds?:string[]};
 export type Daily = {id:string; date:string; station:string; staff:string; rates:number[]; readings:Reading[]; payment:number[]; stock:string[][]; expenses:number; remarks:string; signoffs:string[]; finalized:boolean};
 export type Station = {name:string; rates:number[]};
-export type Data = {station:Station; shifts:Shift[]; dailyRecords:Daily[]; tanks:Row[]; deliveries:Row[]; fleetAccounts:Row[]; expenses:Row[]; dutyBays:Row[]; staff:Staff[]; creditEntries:CreditEntry[]; cardEntries:CardEntry[]; expenseEntries:ExpenseEntry[]; advanceEntries:ExpenseEntry[]; lubesEntries:ExpenseEntry[]; otpEntries:ExpenseEntry[]};
+export type Data = {station:Station; shifts:Shift[]; dailyRecords:Daily[]; tanks:Row[]; deliveries:Row[]; fleetAccounts:Row[]; expenses:Row[]; dutyBays:Row[]; staff:Staff[]; creditEntries:CreditEntry[]; cardEntries:CardEntry[]; upiEntries:CardEntry[]; expenseEntries:ExpenseEntry[]; advanceEntries:ExpenseEntry[]; lubesEntries:ExpenseEntry[]; otpEntries:ExpenseEntry[]};
 export type Table = 'tanks'|'deliveries'|'fleetAccounts'|'expenses'|'dutyBays';
 export const today = () => new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata'}).format(new Date());
 export const blankReadings = (n:number) => Array.from({length:n},()=>({opening:'',closing:'',testing:''}));
@@ -27,7 +27,7 @@ export const fuelTotals = (rows:Reading[]) => fuels.map(fuel=>round(total(rows.m
 export const money = (value:number) => new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR'}).format(value);
 export const litres = (value:number) => new Intl.NumberFormat('en-IN',{maximumFractionDigits:3}).format(value);
 export const blankDaily = (station:Station):Daily => ({id:'',date:today(),station:station.name,staff:'',rates:[...station.rates],readings:blankReadings(8),payment:[0,0,0,0,0,0],stock:[['','',''],['','','']],expenses:0,remarks:'',signoffs:['','',''],finalized:false});
-export const empty = ():Data => ({station:{name:'',rates:[0,0]},shifts:[],dailyRecords:[],tanks:[],deliveries:[],fleetAccounts:[],expenses:[],dutyBays:[],staff:[],creditEntries:[],cardEntries:[],expenseEntries:[],advanceEntries:[],lubesEntries:[],otpEntries:[]});
+export const empty = ():Data => ({station:{name:'',rates:[0,0]},shifts:[],dailyRecords:[],tanks:[],deliveries:[],fleetAccounts:[],expenses:[],dutyBays:[],staff:[],creditEntries:[],cardEntries:[],upiEntries:[],expenseEntries:[],advanceEntries:[],lubesEntries:[],otpEntries:[]});
 export const destinations:Record<Role,string> = {admin:'/station',manager:'/daily',dsm:'/duty'};
 export const allowed = (path:string, role:Role) => role==='dsm'?path==='/duty':role==='manager'?path!=='/station'&&path!=='/duty':path!=='/duty';
 

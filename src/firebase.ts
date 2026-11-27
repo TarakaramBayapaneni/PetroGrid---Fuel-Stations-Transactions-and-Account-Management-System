@@ -39,12 +39,13 @@ export async function load(profile:Staff):Promise<Data>{
  if(!station.exists())throw Error('This station is unavailable.');
  data.station=station.data() as Data['station'];
  if(profile.role==='dsm'){
-  const [shifts,bay,fleet,credits,cards,expenses,advances,lubes,otp]=await Promise.all([
+  const [shifts,bay,fleet,credits,cards,upis,expenses,advances,lubes,otp]=await Promise.all([
    getDocs(query(collection(database,base+'/shifts'),where('uid','==',profile.uid))),
    profile.bayId?getDoc(doc(database,base+'/dutyBays/'+profile.bayId)):null,
    getDocs(collection(database,base+'/fleetDirectory')),
    getDocs(query(collection(database,base+'/creditEntries'),where('uid','==',profile.uid))),
    getDocs(query(collection(database,base+'/cardEntries'),where('uid','==',profile.uid))),
+   getDocs(query(collection(database,base+'/upiEntries'),where('uid','==',profile.uid))),
    getDocs(query(collection(database,base+'/expenseEntries'),where('uid','==',profile.uid))),
    getDocs(query(collection(database,base+'/advanceEntries'),where('uid','==',profile.uid))),
    getDocs(query(collection(database,base+'/lubesEntries'),where('uid','==',profile.uid))),
@@ -53,6 +54,7 @@ export async function load(profile:Staff):Promise<Data>{
   data.shifts=shifts.docs.map(d=>({...d.data(),id:d.id} as Data['shifts'][number]));
   data.creditEntries=credits.docs.map(d=>({...d.data(),id:d.id} as Data['creditEntries'][number]));
   data.cardEntries=cards.docs.map(d=>({...d.data(),id:d.id} as Data['cardEntries'][number]));
+  data.upiEntries=upis.docs.map(d=>({...d.data(),id:d.id} as Data['upiEntries'][number]));
   data.expenseEntries=expenses.docs.map(d=>({...d.data(),id:d.id} as Data['expenseEntries'][number]));
   data.advanceEntries=advances.docs.map(d=>({...d.data(),id:d.id} as Data['advanceEntries'][number]));
   data.lubesEntries=lubes.docs.map(d=>({...d.data(),id:d.id} as Data['lubesEntries'][number]));

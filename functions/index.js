@@ -124,10 +124,13 @@ export const stationAction=onCall(async request=>{
    requireThat(!expenseEntries.length||expenseAmount===roundMoney(expenseEntries.reduce((sum,entry)=>sum+entry.amount,0)),'Expense total does not match saved entries.');
    const creditDraftIds=Array.isArray(shift.creditEntries)?shift.creditEntries.map(entry=>entry?.id):[];
    const cardDraftIds=Array.isArray(shift.cardEntries)?shift.cardEntries.map(entry=>entry?.id):[];
+   const upiDraftIds=Array.isArray(shift.upiEntries)?shift.upiEntries.map(entry=>entry?.id):[];
    requireThat(creditDraftIds.length<=100&&creditDraftIds.every(id)&&new Set(creditDraftIds).size===creditDraftIds.length,'Invalid saved credit entries.');
    requireThat(cardDraftIds.length<=100&&cardDraftIds.every(id)&&new Set(cardDraftIds).size===cardDraftIds.length,'Invalid saved card transactions.');
+   requireThat(upiDraftIds.length<=100&&upiDraftIds.every(id)&&new Set(upiDraftIds).size===upiDraftIds.length,'Invalid saved UPI transactions.');
    const creditDrafts=await Promise.all(creditDraftIds.map(entryId=>tx.get(ref('creditEntries',entryId))));
    const cardDrafts=await Promise.all(cardDraftIds.map(entryId=>tx.get(ref('cardEntries',entryId))));
+   const upiDrafts=await Promise.all(upiDraftIds.map(entryId=>tx.get(ref('upiEntries',entryId))));
    const creditEntries=creditDrafts.map((snapshot,index)=>{
      const entry=snapshot.data();
      requireThat(snapshot.exists&&entry.uid===uid&&entry.date===day(),'A saved credit entry is unavailable.','permission-denied');
@@ -141,19 +144,28 @@ export const stationAction=onCall(async request=>{
      requireThat(shift.cardEntries[index].uid===uid&&shift.cardEntries[index].amount===entry.amount,'A saved card transaction was changed.','permission-denied');
      return {...entry,id:snapshot.id,uid};
    });
+   const upiEntries=upiDrafts.map((snapshot,index)=>{
+     const entry=snapshot.data();
+     requireThat(snapshot.exists&&entry.uid===uid&&entry.date===day(),'A saved UPI transaction is unavailable.','permission-denied');
+     requireThat(shift.upiEntries[index].uid===uid&&shift.upiEntries[index].amount===entry.amount,'A saved UPI transaction was changed.','permission-denied');
+     return {...entry,id:snapshot.id,uid};
+   });
    for(const entry of creditEntries)requireThat((await tx.get(ref('fleetAccounts',entry.fleetId))).exists,'A saved credit account is unavailable.');
    const creditTotal=roundMoney(creditEntries.reduce((sum,entry)=>sum+entry.amount,0));
    const cardTotal=roundMoney(cardEntries.reduce((sum,entry)=>sum+entry.amount,0));
+   const upiTotal=roundMoney(upiEntries.reduce((sum,entry)=>sum+entry.amount,0));
    requireThat(!creditEntries.length||shift.payment[3]===creditTotal,'Credit payment total does not match saved entries.');
    requireThat(!cardEntries.length||shift.payment[2]===cardTotal,'Card payment total does not match saved transactions.');
+   requireThat(!upiEntries.length||shift.payment[1]===upiTotal,'UPI payment total does not match saved transactions.');
    if(shift.payment[3]>0&&!creditEntries.length)requireThat(id(fleetId)&&(await tx.get(ref('fleetAccounts',fleetId))).exists,'Select a valid fleet account.');
-    tx.create(shiftRef,{uid,email:actor.email,employeeId:actor.employeeId,bayId:actor.bayId,pump:bay.pump,date:day(),createdAt:Date.now(),status:'Pending',readings:clean,nozzleIds:nozzles,payment:[shift.payment[0],shift.payment[1],cardEntries.length?cardTotal:shift.payment[2],creditEntries.length?creditTotal:shift.payment[3]],fleetId,expenseAmount,expenseRemark:shift.expenseRemark.trim(),expenseEntries,advanceEntries,advanceAmount,lubesAmount,lubesEntries,otpAmount,otpEntries,creditEntries,cardEntries});
+    tx.create(shiftRef,{uid,email:actor.email,employeeId:actor.employeeId,bayId:actor.bayId,pump:bay.pump,date:day(),createdAt:Date.now(),status:'Pending',readings:clean,nozzleIds:nozzles,payment:[shift.payment[0],upiEntries.length?upiTotal:shift.payment[1],cardEntries.length?cardTotal:shift.payment[2],creditEntries.length?creditTotal:shift.payment[3]],fleetId,amountDue:shift.amountDue,expenseAmount,expenseRemark:shift.expenseRemark.trim(),expenseEntries,advanceEntries,advanceAmount,lubesAmount,lubesEntries,otpAmount,otpEntries,upiEntries,creditEntries,cardEntries});
    otpDraftIds.forEach(entryId=>tx.delete(ref('otpEntries',entryId)));
    lubesDraftIds.forEach(entryId=>tx.delete(ref('lubesEntries',entryId)));
    advanceDraftIds.forEach(entryId=>tx.delete(ref('advanceEntries',entryId)));
    expenseDraftIds.forEach(entryId=>tx.delete(ref('expenseEntries',entryId)));
    creditDraftIds.forEach(entryId=>tx.delete(ref('creditEntries',entryId)));
    cardDraftIds.forEach(entryId=>tx.delete(ref('cardEntries',entryId)));
+   upiDraftIds.forEach(entryId=>tx.delete(ref('upiEntries',entryId)));
    return {ok:true};
   }
   if(p.action==='saveExpense'||p.action==='deleteExpense'){
@@ -216,11 +228,11 @@ export const stationAction=onCall(async request=>{
    }
    return {ok:true};
   }
-  if(p.action==='saveCredit'||p.action==='deleteCredit'||p.action==='saveCard'||p.action==='deleteCard'){
+  if(p.action==='saveCredit'||p.action==='deleteCredit'||p.action==='saveCard'||p.action==='deleteCard'||p.action==='saveUpi'||p.action==='deleteUpi'){
     requireThat(actor.role==='dsm','Only a DSM can manage credit entries.','permission-denied');
      const credit=p.action==='saveCredit';
-     const collection=credit?'creditEntries':'cardEntries';
-     if(p.action==='saveCredit'||p.action==='saveCard'){
+     const collection=credit?'creditEntries':p.action.includes('Upi')?'upiEntries':'cardEntries';
+     if(p.action==='saveCredit'||p.action==='saveCard'||p.action==='saveUpi'){
      const entry=p.entry;
       requireThat(entry&&id(entry.id)&&amount(entry.amount)&&entry.amount>0&&date(entry.date),'Enter valid transaction details.');
       if(credit){
@@ -230,7 +242,7 @@ export const stationAction=onCall(async request=>{
        requireThat((await tx.get(ref('fleetAccounts',entry.fleetId))).exists,'Select a valid credit account.');
        tx.create(ref(collection,entry.id),{uid,email:actor.email,employeeId:actor.employeeId,fleetId:entry.fleetId,creditor:entry.creditor.trim(),fuel:entry.fuel,litres:entry.litres,rate,amount:entry.amount,date:entry.date,createdAt:Date.now()});
       }else{
-       requireThat(entry.amount===roundMoney(entry.amount),'Card transaction amount must use up to two decimal places.');
+       requireThat(entry.amount===roundMoney(entry.amount),credit?'':'Transaction amount must use up to two decimal places.');
        tx.create(ref(collection,entry.id),{uid,email:actor.email,employeeId:actor.employeeId,amount:entry.amount,date:entry.date,createdAt:Date.now()});
       }
     }else{

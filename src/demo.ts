@@ -16,6 +16,7 @@ export function readDemo(){
  const data=raw?JSON.parse(raw) as Data:structuredClone(seed);
  if(!Array.isArray(data.creditEntries))data.creditEntries=[];
  if(!Array.isArray(data.cardEntries))data.cardEntries=[];
+ if(!Array.isArray(data.upiEntries))data.upiEntries=[];
  if(!Array.isArray(data.expenseEntries))data.expenseEntries=[];
  if(!Array.isArray(data.advanceEntries))data.advanceEntries=[];
  if(!Array.isArray(data.lubesEntries))data.lubesEntries=[];
@@ -60,6 +61,20 @@ export async function changeDemo(actor:Staff,action:string,p:Record<string,unkno
  if(action==='deleteCard'){
   if(profile.role!=='dsm')throw Error('Only a DSM can delete card transactions.');
   data.cardEntries=data.cardEntries.filter(entry=>!(entry.uid===profile.uid&&entry.id===p.id));
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));
+  return;
+ }
+ if(action==='saveUpi'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can save UPI transactions.');
+  const entry=p.entry as CardEntry;
+  if(!entry||entry.amount<=0||entry.amount!==currencyAmount(entry.amount))throw Error('Enter a UPI transaction amount to two decimal places.');
+  data.upiEntries.push({...entry,id:entry.id||crypto.randomUUID(),uid:profile.uid,date:entry.date||today(),createdAt:Date.now()});
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));
+  return;
+ }
+ if(action==='deleteUpi'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can delete UPI transactions.');
+  data.upiEntries=data.upiEntries.filter(entry=>!(entry.uid===profile.uid&&entry.id===p.id));
   localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));
   return;
  }
@@ -117,6 +132,7 @@ export async function changeDemo(actor:Staff,action:string,p:Record<string,unkno
   if(data.shifts.some(s=>s.id===shift.id&&s.uid===profile.uid))return;
   const creditEntries=(data.creditEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
   const cardEntries=(data.cardEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
+  const upiEntries=(data.upiEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
   const otpEntries=(data.otpEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
   shift.otpEntries=otpEntries.map(entry=>({...entry}));
   shift.otpAmount=currencyAmount(otpEntries.reduce((sum,entry)=>sum+entry.amount,0));
@@ -132,6 +148,7 @@ export async function changeDemo(actor:Staff,action:string,p:Record<string,unkno
   shift.expenseRemark=expenseEntries.map(entry=>entry.remark).join('; ').slice(0,200);
   const creditTotal=currencyAmount(creditEntries.reduce((sum,entry)=>sum+entry.amount,0));
   const cardTotal=currencyAmount(cardEntries.reduce((sum,entry)=>sum+entry.amount,0));
+  const upiTotal=currencyAmount(upiEntries.reduce((sum,entry)=>sum+entry.amount,0));
   if(creditEntries.length){
    shift.payment[3]=creditTotal;
    shift.creditEntries=creditEntries.map(entry=>({...entry}));
@@ -140,11 +157,16 @@ export async function changeDemo(actor:Staff,action:string,p:Record<string,unkno
    shift.payment[2]=cardTotal;
    shift.cardEntries=cardEntries.map(entry=>({...entry}));
   }
+  if(upiEntries.length){
+   shift.payment[1]=upiTotal;
+   shift.upiEntries=upiEntries.map(entry=>({...entry}));
+  }
   if(creditEntries.length&&!creditEntries.every(entry=>data.fleetAccounts.some(f=>f.id===entry.fleetId)))throw Error('A saved credit account is unavailable.');
   if(shift.payment[3]>0&&!creditEntries.length&&!data.fleetAccounts.some(f=>f.id===shift.fleetId))throw Error('Select a fleet account.');
   data.shifts.unshift({...shift,uid:profile.uid,email:profile.email,employeeId:profile.employeeId,bayId:profile.bayId!,status:'Pending',createdAt:Date.now(),nozzleIds:[...nozzles]});
   data.creditEntries=(data.creditEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
   data.cardEntries=(data.cardEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
+  data.upiEntries=(data.upiEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
   data.expenseEntries=(data.expenseEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
   data.advanceEntries=(data.advanceEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
   data.lubesEntries=(data.lubesEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);

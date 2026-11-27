@@ -1,6 +1,23 @@
 .dsm{display:grid;gap:20px;min-width:0}
 .dsm-intro{border-radius:14px;overflow:hidden;padding:24px 26px;color:#fff;background:linear-gradient(90deg,#102337 36%,#102337ee 52%,#10233752 100%),url('/dispenser.jpg') right 44%/auto 275% no-repeat,#102337}
 .dsm-intro-top{display:flex;justify-content:space-between;align-items:flex-start;gap:15px}
+.dsm-download-actions{display:flex;align-items:end;justify-content:flex-end;flex-wrap:wrap;gap:7px;position:relative}
+.dsm-download-actions button{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.dsm-download-actions label{display:grid;gap:3px;color:#d0dce8;font-size:.72rem}
+.dsm-download-actions select{min-height:34px;padding:6px 8px;border:1px solid #b5c9dd66;border-radius:6px;background:#102337;color:#fff}
+.dsm-report-page{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:24px;background:#071522aa;backdrop-filter:blur(3px)}
+.dsm-report-page-card{width:min(620px,100%);padding:24px;border:1px solid #dce6ee;border-radius:14px;background:#fff;box-shadow:0 22px 60px #07152255}
+.dsm-report-page-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;padding-bottom:18px;border-bottom:1px solid #e4ebf1}
+.dsm-report-page-heading h2{margin-top:5px;color:#20384d;font-size:1.55rem}
+.dsm-report-page-heading p{margin-top:5px;color:var(--muted);font-size:.88rem}
+.dsm-report-page-heading .icon-button{font-size:1.4rem}
+.dsm-report-options{display:grid;gap:12px;margin-top:18px}
+.dsm-report-options button{display:flex;align-items:center;gap:10px;width:100%;padding:14px;text-align:left}
+.dsm-report-options button span{display:grid;gap:3px}
+.dsm-report-options button small{color:var(--muted);font-size:.76rem}
+.dsm-report-month{display:grid;gap:10px;padding:14px;border:1px solid #dce6ee;border-radius:9px;background:#f7fafc}
+.dsm-report-month label{display:grid;gap:5px;color:#425b71;font-size:.8rem}
+.dsm-report-month select{min-height:36px;padding:7px;border:1px solid #ccd9e4;border-radius:6px;background:#fff;color:#20384d}
 .dsm-intro h1{font-size:clamp(1.85rem,3vw,2.65rem);line-height:1.06;letter-spacing:-.045em}
 .dsm-intro p{margin-top:7px;color:#d0dce8;line-height:1.5}
 .dsm-intro time{display:flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid #b5c9dd55;border-radius:7px;background:#102337ba;color:#eef4fa;font-size:.84rem;white-space:nowrap}
@@ -13,7 +30,9 @@
 .dsm-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(275px,325px);gap:18px;align-items:start}
 .dsm-readings{grid-column:1}
 .dsm-payment-summary{grid-column:2;grid-row:1}
+.dsm-readings,.dsm-payment-summary{align-self:stretch}
 .dsm-payment-entry{grid-column:1/-1}
+.dsm-payment-entry{display:none}
 .dsm .panel{padding:19px}
 .dsm-section-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}
 .dsm-section-header h2{display:flex;align-items:center;gap:8px;font-size:1.24rem;letter-spacing:-.027em}
@@ -43,8 +62,14 @@
 .dsm-fuel-totals>div{display:flex;align-items:center;gap:7px;padding:8px;border-radius:8px;background:#f3f6f9;color:#344e65;font-size:.82rem;font-weight:650;min-width:0}
 .dsm-fuel-totals strong{margin-left:auto;color:#162f44;text-align:right;overflow-wrap:anywhere}
 .dsm-fuel-totals small{font-size:inherit;color:#526a82}
-.dsm-receivable{margin-top:16px;padding:12px;border:1px solid #dce6ee;border-radius:8px;background:#f7fafc}
-.dsm-receivable h3{font-size:.95rem;color:#20384d;margin:0 0 10px}
+.dsm-receivable,.dsm-reconciliation{align-self:stretch}
+.dsm-receivable{grid-column:1}
+.dsm-reconciliation{grid-column:2}
+.dsm-reconciliation-list{display:grid;gap:10px}
+.dsm-reconciliation-list>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px;border:1px solid #dce6ee;border-radius:8px;background:#f7fafc;color:#496176;font-size:.84rem}
+.dsm-reconciliation-list strong{font:700 1.05rem/1.2 "Cascadia Mono",Consolas,monospace;color:#20384d;overflow-wrap:anywhere}
+.dsm-reconciliation-list>div.shortage{background:#fff5e7;border-color:#f0d39d;color:#754d13}
+.dsm-reconciliation-list>div.shortage strong{color:#9a5d08}
 .dsm-receivable-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dsm-receivable-columns>div{display:grid;align-content:start;gap:4px;min-width:0;padding:9px;background:white;border:1px solid #dce6ee;border-radius:6px;font-size:.8rem;color:#425b71}
 .dsm-receivable-columns strong{color:#20384d;overflow-wrap:anywhere}
@@ -106,6 +131,6 @@
 .dsm-dialog-total{display:grid;gap:2px;color:var(--muted);font-size:.8rem}
 .dsm-dialog-total strong{font-size:1.17rem;color:#20384d;overflow-wrap:anywhere}
 @media(max-width:1000px){.dsm-form{grid-template-columns:minmax(0,1fr) minmax(243px,285px)}.dsm .panel{padding:14px}.dsm-progress-bars{display:none}}
-@media(max-width:790px){.dsm-form{grid-template-columns:1fr}.dsm-readings,.dsm-payment-summary,.dsm-payment-entry{grid-column:1}.dsm-payment-summary{grid-row:auto}.dsm-entry-columns{grid-template-columns:1fr}.dsm-expense-record{grid-column:1}.dsm-progress-bars{display:flex}.dsm-payment-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.dsm-submit{width:auto;margin-left:auto;display:flex}}
-@media(max-width:520px){.dsm{gap:14px}.dsm-intro{padding:15px;background-size:auto 205%}.dsm-intro-top{flex-wrap:wrap;gap:8px}.dsm-intro time{padding:4px 7px}.dsm-assignment{margin-top:14px;gap:9px 12px}.dsm-assignment>div{padding-left:0;border:0}.dsm-assignment svg{width:15px}.dsm-nozzles,.dsm-payment-fields,.dsm-expense-fields,.dsm-receivable-columns{grid-template-columns:1fr}.dsm-submit{width:100%}.dsm-fuel-totals .dsm-fuel-icon{display:none}.dsm-progress-bars{display:none}}
+@media(max-width:790px){.dsm-form{grid-template-columns:1fr}.dsm-readings,.dsm-receivable,.dsm-reconciliation,.dsm-payment-summary,.dsm-payment-entry{grid-column:1}.dsm-payment-summary{grid-row:auto}.dsm-entry-columns{grid-template-columns:1fr}.dsm-expense-record{grid-column:1}.dsm-progress-bars{display:flex}.dsm-payment-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.dsm-submit{width:auto;margin-left:auto;display:flex}}
+@media(max-width:520px){.dsm{gap:14px}.dsm-intro{padding:15px;background-size:auto 205%}.dsm-intro-top{flex-wrap:wrap;gap:8px}.dsm-download-actions{width:100%;justify-content:flex-start}.dsm-report-page{padding:12px}.dsm-report-page-card{padding:17px}.dsm-assignment{margin-top:14px;gap:9px 12px}.dsm-assignment>div{padding-left:0;border:0}.dsm-assignment svg{width:15px}.dsm-nozzles,.dsm-payment-fields,.dsm-expense-fields,.dsm-receivable-columns{grid-template-columns:1fr}.dsm-submit{width:100%}.dsm-fuel-totals .dsm-fuel-icon{display:none}.dsm-progress-bars{display:none}}
 

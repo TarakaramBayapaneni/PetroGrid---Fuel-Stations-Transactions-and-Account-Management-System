@@ -55,6 +55,10 @@ service cloud.firestore {
         allow read: if member(stationId) && ownProfile().role == 'dsm'
           && resource.data.uid == request.auth.uid;
       }
+      match /upiEntries/{id} {
+        allow read: if member(stationId) && ownProfile().role == 'dsm'
+          && resource.data.uid == request.auth.uid;
+      }
       match /{table}/{id} {
         allow read: if table in ['dailyRecords','tanks','deliveries','fleetAccounts','expenses','staff'] && supervisor(stationId);
       }

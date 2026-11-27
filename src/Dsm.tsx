@@ -1,10 +1,16 @@
 import {useRef,useState,type FormEvent} from 'react';
-import {CalendarDays,Check,ClipboardList,Droplet,Fuel,History,IdCard,MapPin,Plus,Send,Trash2,X} from 'lucide-react';
+import {CalendarDays,Check,ClipboardList,Download,Droplet,Fuel,History,IdCard,MapPin,Plus,Send,Trash2,X} from 'lucide-react';
 import {blankReadings,denominations,fuelTotals,litres,money,net,nozzles,nozzleLabels,number,currencyAmount,today,total,type Data,type Staff,type Reading,type Shift} from './domain';
 import {Num} from './ui';
 import './dsm.css';
 
 const displayDate=(date:string)=>new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
+const csvCell=(value:string|number)=>`"${String(value).replace(/"/g,'""')}"`;
+const downloadCsv=(filename:string,rows:string[][])=>{
+ const csv=rows.map(row=>row.map(csvCell).join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
+ const link=document.createElement('a');link.href=url;link.download=filename;link.click();URL.revokeObjectURL(url);
+};
 
 export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutate:(action:string,payload:Record<string,unknown>)=>Promise<boolean>}){
  const [rows,setRows]=useState(blankReadings(4));
@@ -17,6 +23,7 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
  const [creditFuel,setCreditFuel]=useState<'petrol'|'diesel'>('petrol');
  const [creditLitres,setCreditLitres]=useState('');
  const [cardAmount,setCardAmount]=useState('');
+ const [upiAmount,setUpiAmount]=useState('');
  const [expenseAmount,setExpenseAmount]=useState('');
  const [expenseRemark,setExpenseRemark]=useState('');
  const [advanceAmount,setAdvanceAmount]=useState('');
@@ -24,9 +31,12 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
  const [lubesAmount,setLubesAmount]=useState('');
  const [lubesRemark,setLubesRemark]=useState('');
  const [otpAmount,setOtpAmount]=useState('');
+ const [summaryMonth,setSummaryMonth]=useState(today().slice(0,7));
+ const [showDownloads,setShowDownloads]=useState(false);
  const otpDialog=useRef<HTMLDialogElement>(null);
  const creditDialog=useRef<HTMLDialogElement>(null);
  const cardDialog=useRef<HTMLDialogElement>(null);
+ const upiDialog=useRef<HTMLDialogElement>(null);
  const expenseDialog=useRef<HTMLDialogElement>(null);
  const advanceDialog=useRef<HTMLDialogElement>(null);
  const dialog=useRef<HTMLDialogElement>(null);
@@ -36,6 +46,7 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
  const cash=total(counts.map((count,i)=>number(count)*denominations[i]));
  const savedCredits=(data.creditEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
  const savedCards=(data.cardEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
+ const savedUpis=(data.upiEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
  const savedExpenses=(data.expenseEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
  const savedAdvances=(data.advanceEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
  const savedLubes=(data.lubesEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
@@ -43,8 +54,11 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
  const advanceValue=currencyAmount(total(savedAdvances.map(entry=>entry.amount)));
  const creditTotal=currencyAmount(total(savedCredits.map(entry=>entry.amount)));
  const cardTotal=currencyAmount(total(savedCards.map(entry=>entry.amount)));
+ const upiTotal=currencyAmount(total(savedUpis.map(entry=>entry.amount)));
  const cardAmountValue=currencyAmount(number(cardAmount));
+ const upiAmountValue=currencyAmount(number(upiAmount));
  const payment=values.map(number);
+ payment[1]=upiTotal||payment[1];
  payment[2]=cardTotal||payment[2];
  payment[3]=creditTotal||payment[3];
  const creditAmount=Math.round((number(creditLitres)*data.station.rates[creditFuel==='petrol'?0:1]+Number.EPSILON)*100)/100;
@@ -57,7 +71,22 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
  const otpValue=currencyAmount(total(savedOtp.map(entry=>entry.amount)));
  const amountDue=currencyAmount(petrol*data.station.rates[0]+diesel*data.station.rates[1]+lubesValue);
  const collectionTotal=total(payment)+advanceValue+otpValue;
+ const shortage=currencyAmount(collectionTotal-amountDue);
  const ready=sales.filter(sale=>sale!==null&&sale>=0).length;
+ const summaryMonths=Array.from(new Set([today().slice(0,7),...data.shifts.map(shift=>shift.date.slice(0,7))])).sort().reverse();
+ const summaryRows=(shifts:Shift[])=>[
+  ['Shift date','Approval status','Petrol litres','Diesel litres','Cash','UPI','Cards','Credit','Advances','OTP','Total collection','Amount to be received','Shortage amount','Expenses','Lubes'],
+  ...shifts.slice().sort((a,b)=>a.date.localeCompare(b.date)).map(shift=>{
+   const [shiftPetrol,shiftDiesel]=fuelTotals(shift.readings);
+   const received=total(shift.payment)+(shift.advanceAmount??0)+(shift.otpAmount??0);
+   const due=shift.amountDue??currencyAmount(shiftPetrol*data.station.rates[0]+shiftDiesel*data.station.rates[1]+(shift.lubesAmount??0));
+   return [displayDate(shift.date),shift.status,litres(shiftPetrol),litres(shiftDiesel),money(shift.payment[0]??0),money(shift.payment[1]??0),money(shift.payment[2]??0),money(shift.payment[3]??0),money(shift.advanceAmount??0),money(shift.otpAmount??0),money(received),money(due),money(currencyAmount(received-due)),money(shift.expenseAmount??0),money(shift.lubesAmount??0)];
+  })
+ ];
+ const downloadSummary=(month?:string)=>{
+  const shifts=month?data.shifts.filter(shift=>shift.date.startsWith(month)):data.shifts;
+  downloadCsv(month?`duty-summary-${month}.csv`:'duty-summary-all.csv',summaryRows(shifts));
+ };
  const update=(index:number,key:keyof Reading,value:string)=>setRows(current=>current.map((r,i)=>i===index?{...r,[key]:value}:r));
 
  async function submit(e:FormEvent){
@@ -69,10 +98,10 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
   if(expenseRemark.trim()||number(expenseAmount)>0){setError('Save or clear the expense entry before submitting.');return;}
   if(!bay||ready!==nozzles.length){setError('Complete all four nozzles. Closing must cover opening plus testing.');return;}
   if(payment[3]>0&&!savedCredits.length&&!fleetId){setError('Select the fleet account for this credit sale.');return;}
-  const shift:Shift={id:shiftId.current??=crypto.randomUUID(),uid:profile.uid,email:profile.email,employeeId:profile.employeeId,bayId:bay.id,date:today(),status:'Pending',readings:rows,payment,fleetId:payment[3]>0?fleetId:'',expenseAmount:expenseValue,expenseRemark:savedExpenses.map(entry=>entry.remark).join('; ').slice(0,200),expenseEntries:savedExpenses.map(entry=>({...entry})),advanceAmount:advanceValue,lubesAmount:lubesValue,lubesEntries:savedLubes.map(entry=>({...entry})),otpAmount:otpValue,otpEntries:savedOtp.map(entry=>({...entry})),advanceEntries:savedAdvances.map(entry=>({...entry})),creditEntries:savedCredits.map(entry=>({...entry})),cardEntries:savedCards.map(entry=>({...entry}))};
+  const shift:Shift={id:shiftId.current??=crypto.randomUUID(),uid:profile.uid,email:profile.email,employeeId:profile.employeeId,bayId:bay.id,date:today(),status:'Pending',readings:rows,payment,fleetId:payment[3]>0?fleetId:'',amountDue,expenseAmount:expenseValue,expenseRemark:savedExpenses.map(entry=>entry.remark).join('; ').slice(0,200),expenseEntries:savedExpenses.map(entry=>({...entry})),advanceAmount:advanceValue,lubesAmount:lubesValue,lubesEntries:savedLubes.map(entry=>({...entry})),otpAmount:otpValue,otpEntries:savedOtp.map(entry=>({...entry})),upiEntries:savedUpis.map(entry=>({...entry})),advanceEntries:savedAdvances.map(entry=>({...entry})),creditEntries:savedCredits.map(entry=>({...entry})),cardEntries:savedCards.map(entry=>({...entry}))};
   setBusy(true);
   if(await mutate('submit',{shift})){
-   setRows(blankReadings(4));setValues(['','','','']);setFleetId('');setExpenseAmount('');setExpenseRemark('');setAdvanceAmount('');setAdvanceRemark('');setLubesAmount('');setLubesRemark('');setOtpAmount('');appliedCounts.current=[];shiftId.current=null;
+   setRows(blankReadings(4));setValues(['','','','']);setFleetId('');setExpenseAmount('');setExpenseRemark('');setAdvanceAmount('');setAdvanceRemark('');setLubesAmount('');setLubesRemark('');setOtpAmount('');setUpiAmount('');appliedCounts.current=[];shiftId.current=null;
   }
   setBusy(false);
  }
@@ -80,7 +109,10 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
  return <div className="dsm">
   <section className="dsm-intro" aria-labelledby="dsm-title">
    <div className="dsm-intro-top">
-    <div><h1 id="dsm-title">Duty bay</h1><p>Record your nozzle readings and hand over shift collections.</p></div>
+    <div><h1 id="dsm-title">Duty Bay</h1><p>Record your nozzle readings and hand over shift collections.</p></div>
+    <div className="dsm-download-actions">
+     <button type="button" className="secondary" aria-expanded={showDownloads} aria-controls="dsm-download-options" onClick={()=>setShowDownloads(current=>!current)}><Download size={15}/>Download report</button>
+    </div>
     <time dateTime={today()}><CalendarDays size={16}/>{displayDate(today())}</time>
    </div>
    <dl className="dsm-assignment">
@@ -90,6 +122,15 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
     <div><Fuel size={19}/><span><dt>Assigned pump</dt><dd>{bay?.name??'Unassigned'}</dd></span></div>
    </dl>
   </section>
+  {showDownloads&&<section id="dsm-download-options" className="dsm-report-page" aria-label="Download reports">
+   <div className="dsm-report-page-card">
+    <div className="dsm-report-page-heading"><div><span className="eyebrow">Duty Bay reports</span><h2>Download report</h2><p>Choose the duty summary you want to download.</p></div><button type="button" className="icon-button" aria-label="Close download reports" onClick={()=>setShowDownloads(false)}>×</button></div>
+    <div className="dsm-report-options">
+     <button type="button" className="secondary" onClick={()=>downloadSummary()}><Download size={16}/><span><strong>Download all duty summaries</strong><small>Complete detailed history</small></span></button>
+     <div className="dsm-report-month"><label>Choose month<select aria-label="Summary month" value={summaryMonth} onChange={e=>setSummaryMonth(e.target.value)}>{summaryMonths.map(month=><option key={month} value={month}>{month}</option>)}</select></label><button type="button" className="secondary" onClick={()=>downloadSummary(summaryMonth)}><Download size={16}/><span><strong>Download monthly summary</strong><small>Detailed report for the selected month</small></span></button></div>
+    </div>
+   </div>
+  </section>}
 
   {!bay?<div className="notice">Your account needs a complete duty bay assignment. Contact your manager.</div>:<form onSubmit={submit} className="dsm-form">
    <section className="panel dsm-readings" aria-labelledby="readings-title">
@@ -114,8 +155,10 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
     <div className="dsm-fuel-totals">
      {[{label:'Petrol sold',value:petrol,fuel:'petrol'},{label:'Diesel sold',value:diesel,fuel:'diesel'}].map(item=><div key={item.fuel} data-fuel={item.fuel}><span className="dsm-fuel-icon"><Droplet size={17}/></span><span>{item.label}</span><strong>{litres(item.value)} <small>L</small></strong></div>)}
     </div>
-    <div className="dsm-receivable" aria-labelledby="receivable-title">
-     <h3 id="receivable-title">Amount to be received</h3>
+   </section>
+
+   <section className="panel dsm-receivable" aria-labelledby="receivable-title">
+     <div className="dsm-section-header"><h2 id="receivable-title">Amount to be received</h2></div>
      <div className="dsm-receivable-columns">
       <div><span>Petrol</span><small>{litres(petrol)} L at {money(data.station.rates[0])} / L</small><strong>{money(currencyAmount(petrol*data.station.rates[0]))}</strong></div>
       <div><span>Diesel</span><small>{litres(diesel)} L at {money(data.station.rates[1])} / L</small><strong>{money(currencyAmount(diesel*data.station.rates[1]))}</strong></div>
@@ -128,14 +171,24 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
      </div>
      {savedLubes.length>0&&<div className="dsm-credit-list">{savedLubes.map(entry=><div className="dsm-credit-entry" key={entry.id}><span><strong>{entry.remark}</strong></span><strong>{money(entry.amount)}</strong><button type="button" className="icon-button" aria-label={'Delete lubes entry for '+entry.remark} onClick={()=>void mutate('deleteLubes',{id:entry.id})}><Trash2 size={15}/></button></div>)}</div>}
      <div className="dsm-receivable-total"><span>Total amount to be received</span><strong>{money(amountDue)}</strong></div>
+   </section>
+
+   <section className="panel dsm-reconciliation" aria-labelledby="reconciliation-title">
+    <div className="dsm-section-header"><div><h2 id="reconciliation-title">Collection reconciliation</h2><p>Compare the expected amount with the current collection.</p></div></div>
+    <div className="dsm-reconciliation-list">
+     <div><span>Amount to be received</span><strong>{money(amountDue)}</strong></div>
+     <div><span>Total collection</span><strong>{money(collectionTotal)}</strong></div>
+     <div className={shortage>0?'shortage':''}><span>Shortage</span><strong>{money(shortage)}</strong></div>
     </div>
+    {error&&<p className="dsm-submit-error" role="alert">{error}</p>}
+    <button className="primary dsm-submit" disabled={busy}><Send size={16}/>{busy?'Submitting…':'Submit handover'}</button>
    </section>
 
    <section className="panel dsm-payment-summary" aria-labelledby="payment-summary-title">
     <div className="dsm-section-header"><div><h2 id="payment-summary-title">Collection totals</h2><p>Current totals for this handover.</p></div></div>
     <div className="dsm-summary-totals">
      <button type="button" className="dsm-summary-total cash" aria-label="Open cash denominations" onClick={()=>{setCounts(denominations.map((_,index)=>appliedCounts.current[index]??''));dialog.current?.showModal();}}><span>Cash</span><strong>{money(payment[0])}</strong></button>
-     <div><span>UPI</span><strong>{money(payment[1])}</strong></div>
+     <button type="button" className="dsm-summary-total" aria-label="Open UPI transactions" onClick={()=>upiDialog.current?.showModal()}><span>UPI</span><strong>{money(payment[1])}</strong></button>
      <button type="button" className="dsm-summary-total" aria-label="Open card transactions" onClick={()=>cardDialog.current?.showModal()}><span>Cards</span><strong>{money(payment[2])}</strong></button>
      <button type="button" className="dsm-summary-total" aria-label="Open creditor fuel sales" onClick={()=>creditDialog.current?.showModal()}><span>Credit</span><strong>{money(payment[3])}</strong></button>
      <button type="button" className="dsm-summary-total" aria-label="Open advances" onClick={()=>advanceDialog.current?.showModal()}><span>Advance</span><strong>{money(advanceValue)}</strong></button>
@@ -155,7 +208,7 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
 
   <section className="panel dsm-history" aria-labelledby="history-title">
    <div className="dsm-section-header"><div><h2 id="history-title"><History size={20}/> My handovers</h2><p>Track the verification status of your submitted shifts.</p></div></div>
-   {data.shifts.length?<div className="table-scroll"><table><thead><tr><th>Date</th><th>Petrol</th><th>Diesel</th><th>Payments</th><th>Verification</th></tr></thead><tbody>{data.shifts.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??0)-(a.createdAt??0)).map(s=><tr key={s.id}><th>{displayDate(s.date)}</th>{fuelTotals(s.readings).map((v,i)=><td key={i}>{litres(v)} L</td>)}<td>{money(total(s.payment)+(s.advanceAmount??0)+(s.otpAmount??0))}</td><td><span className={'status '+s.status.toLowerCase()}>{s.status}</span></td></tr>)}</tbody></table></div>:<div className="dsm-history-empty"><ClipboardList size={22}/><div><strong>No handovers yet</strong><p>Your submitted shifts will appear here.</p></div></div>}
+   {data.shifts.length?<div className="table-scroll"><table><thead><tr><th>Shift date</th><th>Petrol</th><th>Diesel</th><th>Payments</th><th>Shortage amount</th><th>Approval status</th></tr></thead><tbody>{data.shifts.slice().sort((a,b)=>b.date.localeCompare(a.date)||(b.createdAt??0)-(a.createdAt??0)).map(s=>{const received=total(s.payment)+(s.advanceAmount??0)+(s.otpAmount??0);const [shiftPetrol,shiftDiesel]=fuelTotals(s.readings);const due=s.amountDue??currencyAmount(shiftPetrol*data.station.rates[0]+shiftDiesel*data.station.rates[1]+(s.lubesAmount??0));return <tr key={s.id}><th>{displayDate(s.date)}</th><td>{litres(shiftPetrol)} L</td><td>{litres(shiftDiesel)} L</td><td>{money(received)}</td><td>{money(currencyAmount(received-due))}</td><td><span className={'status '+s.status.toLowerCase()}>{s.status}</span></td></tr>})}</tbody></table></div>:<div className="dsm-history-empty"><ClipboardList size={22}/><div><strong>No handovers yet</strong><p>Your submitted shifts will appear here.</p></div></div>}
   </section>
 
   <dialog className="dsm-cash-dialog" aria-labelledby="expense-title" ref={expenseDialog} onClick={e=>{if(e.target===e.currentTarget)expenseDialog.current?.close();}}>
@@ -206,6 +259,22 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
     {savedCards.length?<div className="dsm-credit-list">{savedCards.map((entry,index)=><div className="dsm-credit-entry" key={entry.id}><span><strong>Card payment {index+1}</strong><small>Saved until shift submission</small></span><strong>{money(entry.amount)}</strong><button type="button" className="icon-button" aria-label={'Delete card payment '+(index+1)} onClick={()=>void mutate('deleteCard',{id:entry.id})}><Trash2 size={15}/></button></div>)}</div>:<p className="dsm-credit-empty">No saved card transactions.</p>}
     </div>
    <div className="dialog-footer"><strong>Total: {money(cardTotal)}</strong><button type="button" className="primary" onClick={()=>cardDialog.current?.close()}>Done</button></div>
+  </dialog>
+
+  <dialog className="dsm-cash-dialog" aria-labelledby="upi-title" ref={upiDialog} onClick={e=>{if(e.target===e.currentTarget)upiDialog.current?.close();}}>
+   <div className="dialog-heading"><h2 id="upi-title">UPI transactions</h2><button type="button" className="icon-button" aria-label="Close UPI transactions" onClick={()=>upiDialog.current?.close()}><X size={20}/></button></div>
+    <div className="dsm-credit-record dsm-card-record">
+     <div className="dsm-credit-header"><strong>UPI transactions</strong><small>Record each UPI payment; saved transactions join the shift on submission.</small></div>
+     <div className="dsm-card-fields">
+      <label>Amount (₹)<Num label="UPI transaction amount" value={upiAmount} onChange={setUpiAmount}/></label>
+     </div>
+    <button type="button" className="secondary dsm-save-credit" disabled={busy||upiAmountValue<=0} onClick={async()=>{
+     const saved=await mutate('saveUpi',{entry:{id:crypto.randomUUID(),uid:profile.uid,amount:upiAmountValue,date:today(),createdAt:Date.now()}});
+     if(saved)setUpiAmount('');
+     }}><Plus size={15}/>Save UPI transaction</button>
+    {savedUpis.length?<div className="dsm-credit-list">{savedUpis.map((entry,index)=><div className="dsm-credit-entry" key={entry.id}><span><strong>UPI payment {index+1}</strong><small>Saved until shift submission</small></span><strong>{money(entry.amount)}</strong><button type="button" className="icon-button" aria-label={'Delete UPI payment '+(index+1)} onClick={()=>void mutate('deleteUpi',{id:entry.id})}><Trash2 size={15}/></button></div>)}</div>:<p className="dsm-credit-empty">No saved UPI transactions.</p>}
+    </div>
+   <div className="dialog-footer"><strong>Total: {money(upiTotal)}</strong><button type="button" className="primary" onClick={()=>upiDialog.current?.close()}>Done</button></div>
   </dialog>
 
   <dialog className="dsm-cash-dialog" aria-labelledby="credit-title" ref={creditDialog} onClick={e=>{if(e.target===e.currentTarget)creditDialog.current?.close();}}>

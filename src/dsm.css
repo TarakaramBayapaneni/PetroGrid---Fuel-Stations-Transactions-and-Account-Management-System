@@ -43,9 +43,26 @@
 .dsm-fuel-totals>div{display:flex;align-items:center;gap:7px;padding:8px;border-radius:8px;background:#f3f6f9;color:#344e65;font-size:.82rem;font-weight:650;min-width:0}
 .dsm-fuel-totals strong{margin-left:auto;color:#162f44;text-align:right;overflow-wrap:anywhere}
 .dsm-fuel-totals small{font-size:inherit;color:#526a82}
+.dsm-receivable{margin-top:16px;padding:12px;border:1px solid #dce6ee;border-radius:8px;background:#f7fafc}
+.dsm-receivable h3{font-size:.95rem;color:#20384d;margin:0 0 10px}
+.dsm-receivable-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dsm-receivable-columns>div{display:grid;align-content:start;gap:4px;min-width:0;padding:9px;background:white;border:1px solid #dce6ee;border-radius:6px;font-size:.8rem;color:#425b71}
+.dsm-receivable-columns strong{color:#20384d;overflow-wrap:anywhere}
+.dsm-receivable-columns small{color:#526a82}
+.dsm-receivable-columns label{display:grid;gap:5px}
+.dsm-receivable-columns input{width:100%;min-width:0}
+.dsm-receivable-total{display:flex;justify-content:space-between;gap:10px;margin-top:10px;font-size:.9rem;color:#20384d}
+.dsm-lubes-entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.6fr) auto;align-items:end;gap:8px;margin-top:10px}
+.dsm-lubes-entry label{display:grid;gap:4px;font-size:.8rem;color:#425b71}
+.dsm-lubes-entry input{width:100%;min-width:0}
+@media(max-width:520px){.dsm-lubes-entry{grid-template-columns:1fr}}
 .dsm-collected{display:flex;flex-direction:column;gap:4px;background:#edf3f8;border:1px solid #dce6ee;padding:11px 13px;border-radius:8px;color:#456078;font-size:.83rem}
 .dsm-collected strong{font-size:1.57rem;color:#183147;line-height:1.2;overflow-wrap:anywhere}
 .dsm-entry-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dsm-card-record{grid-column:1/-1}
+.dsm-expense-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.7fr);gap:7px}
+.dsm-expense-fields label{display:grid;gap:4px;font-size:.78rem;color:#425b71}
+.dsm-expense-fields input{min-height:34px;padding:6px 7px;font-size:.82rem}
 .dsm-summary-totals{display:grid;gap:10px}
 .dsm-summary-totals>div{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border:1px solid #dce6ee;border-radius:8px;background:#f7fafc;color:#496176}
 .dsm-summary-totals>.dsm-summary-total{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 14px;border:1px solid #dce6ee;border-radius:8px;background:#f7fafc;color:#496176;font:inherit;text-align:left;cursor:pointer}
@@ -89,6 +106,6 @@
 .dsm-dialog-total{display:grid;gap:2px;color:var(--muted);font-size:.8rem}
 .dsm-dialog-total strong{font-size:1.17rem;color:#20384d;overflow-wrap:anywhere}
 @media(max-width:1000px){.dsm-form{grid-template-columns:minmax(0,1fr) minmax(243px,285px)}.dsm .panel{padding:14px}.dsm-progress-bars{display:none}}
-@media(max-width:790px){.dsm-form{grid-template-columns:1fr}.dsm-readings,.dsm-payment-summary,.dsm-payment-entry{grid-column:1}.dsm-payment-summary{grid-row:auto}.dsm-entry-columns{grid-template-columns:1fr}.dsm-progress-bars{display:flex}.dsm-payment-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.dsm-submit{width:auto;margin-left:auto;display:flex}}
-@media(max-width:520px){.dsm{gap:14px}.dsm-intro{padding:15px;background-size:auto 205%}.dsm-intro-top{flex-wrap:wrap;gap:8px}.dsm-intro time{padding:4px 7px}.dsm-assignment{margin-top:14px;gap:9px 12px}.dsm-assignment>div{padding-left:0;border:0}.dsm-assignment svg{width:15px}.dsm-nozzles,.dsm-payment-fields{grid-template-columns:1fr}.dsm-submit{width:100%}.dsm-fuel-totals .dsm-fuel-icon{display:none}.dsm-progress-bars{display:none}}
+@media(max-width:790px){.dsm-form{grid-template-columns:1fr}.dsm-readings,.dsm-payment-summary,.dsm-payment-entry{grid-column:1}.dsm-payment-summary{grid-row:auto}.dsm-entry-columns{grid-template-columns:1fr}.dsm-expense-record{grid-column:1}.dsm-progress-bars{display:flex}.dsm-payment-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}.dsm-submit{width:auto;margin-left:auto;display:flex}}
+@media(max-width:520px){.dsm{gap:14px}.dsm-intro{padding:15px;background-size:auto 205%}.dsm-intro-top{flex-wrap:wrap;gap:8px}.dsm-intro time{padding:4px 7px}.dsm-assignment{margin-top:14px;gap:9px 12px}.dsm-assignment>div{padding-left:0;border:0}.dsm-assignment svg{width:15px}.dsm-nozzles,.dsm-payment-fields,.dsm-expense-fields,.dsm-receivable-columns{grid-template-columns:1fr}.dsm-submit{width:100%}.dsm-fuel-totals .dsm-fuel-icon{display:none}.dsm-progress-bars{display:none}}
 

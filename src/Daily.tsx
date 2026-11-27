@@ -38,7 +38,7 @@ export default function Daily({data,profile,mutate}:{data:Data;profile:Staff|nul
    const end=now===undefined?'':String(round(now-afterPurchases+afterSales));
    return [end===''?'':String(round(+end-dayPurchases[i]+daySales[i])),String(dayPurchases[i]),sheet.stock[i][2]];
   });
-  const payment=[0,1,2,-1,-1,3].map((i,j)=>i<0?sheet.payment[j]:round(total(shifts.map(s=>s.payment[i]))));
+  const payment=[0,1,2,-1,-1,3].map((i,j)=>j===3?round(total(shifts.map(s=>s.otpAmount??0))):j===4?round(total(shifts.map(s=>s.advanceAmount??0))):i<0?sheet.payment[j]:round(total(shifts.map(s=>s.payment[i]))));
   set({station:data.station.name,rates:[...data.station.rates],staff:[...new Set(shifts.map(s=>s.employeeId))].join(', '),readings,stock,payment,expenses:total(data.expenses.filter(r=>r.date===sheet.date).map(r=>r.amount))});
   setMessage('Filled from approved shifts and station ledgers. Enter the actual tank dips.');
  }

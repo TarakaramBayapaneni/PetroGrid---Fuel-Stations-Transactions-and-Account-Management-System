@@ -88,6 +88,12 @@ export const stationAction=onCall(async request=>{
    requireThat(actor.role==='dsm'&&id(actor.bayId),'A DSM with an assigned duty bay is required.','permission-denied');
    const shift=p.shift;
    requireThat(shift&&id(shift.id)&&numbers(shift.payment,4),'Supply valid handover payments.');
+    const lubesAmount=shift.lubesAmount??0;
+    requireThat(amount(lubesAmount)&&lubesAmount===roundMoney(lubesAmount),'Supply a valid lubes amount.');
+    const otpAmount=shift.otpAmount??0;
+    requireThat(amount(otpAmount)&&otpAmount===roundMoney(otpAmount),'Supply a valid OTP amount.');
+    const expenseAmount=shift.expenseAmount??0;
+    requireThat(amount(expenseAmount)&&expenseAmount>=0&&typeof (shift.expenseRemark??'')==='string'&&shift.expenseRemark.length<=200,'Supply a valid expense amount and remark.');
    const shiftRef=ref('shifts',shift.id);
    const previous=await tx.get(shiftRef);
    if(previous.exists){requireThat(previous.data().uid===uid,'This handover ID is already used.','already-exists');return {ok:true};}
@@ -95,6 +101,27 @@ export const stationAction=onCall(async request=>{
    requireThat(complete(bay),'Your assigned duty bay is incomplete.','failed-precondition');
    const clean=readings(shift.readings,4,true);
    const fleetId=shift.payment[3]>0?shift.fleetId:'';
+   const otpDraftIds=Array.isArray(shift.otpEntries)?shift.otpEntries.map(entry=>entry?.id):[];
+   requireThat(otpDraftIds.length<=100&&otpDraftIds.every(id)&&new Set(otpDraftIds).size===otpDraftIds.length,'Invalid saved OTP payments.');
+   const otpDrafts=await Promise.all(otpDraftIds.map(entryId=>tx.get(ref('otpEntries',entryId))));
+   const otpEntries=otpDrafts.map(snapshot=>{const entry=snapshot.data();requireThat(snapshot.exists&&entry.uid===uid&&entry.date===day(),'A saved OTP payment is unavailable.','permission-denied');return {...entry,id:snapshot.id,uid};});
+   requireThat(otpAmount===roundMoney(otpEntries.reduce((sum,entry)=>sum+entry.amount,0)),'OTP total does not match saved payments.');
+   const lubesDraftIds=Array.isArray(shift.lubesEntries)?shift.lubesEntries.map(entry=>entry?.id):[];
+   requireThat(lubesDraftIds.length<=100&&lubesDraftIds.every(id)&&new Set(lubesDraftIds).size===lubesDraftIds.length,'Invalid saved lubes entries.');
+   const lubesDrafts=await Promise.all(lubesDraftIds.map(entryId=>tx.get(ref('lubesEntries',entryId))));
+   const lubesEntries=lubesDrafts.map(snapshot=>{const entry=snapshot.data();requireThat(snapshot.exists&&entry.uid===uid&&entry.date===day(),'A saved lubes entry is unavailable.','permission-denied');return {...entry,id:snapshot.id,uid};});
+   requireThat(lubesAmount===roundMoney(lubesEntries.reduce((sum,entry)=>sum+entry.amount,0)),'Lubes total does not match saved entries.');
+   const advanceDraftIds=Array.isArray(shift.advanceEntries)?shift.advanceEntries.map(entry=>entry?.id):[];
+   requireThat(advanceDraftIds.length<=100&&advanceDraftIds.every(id)&&new Set(advanceDraftIds).size===advanceDraftIds.length,'Invalid saved advances.');
+   const advanceDrafts=await Promise.all(advanceDraftIds.map(entryId=>tx.get(ref('advanceEntries',entryId))));
+   const advanceEntries=advanceDrafts.map(snapshot=>{const entry=snapshot.data();requireThat(snapshot.exists&&entry.uid===uid&&entry.date===day(),'A saved advance is unavailable.','permission-denied');return {...entry,id:snapshot.id,uid};});
+   const advanceAmount=roundMoney(advanceEntries.reduce((sum,entry)=>sum+entry.amount,0));
+   requireThat((shift.advanceAmount??0)===advanceAmount,'Advance total does not match saved entries.');
+   const expenseDraftIds=Array.isArray(shift.expenseEntries)?shift.expenseEntries.map(entry=>entry?.id):[];
+   requireThat(expenseDraftIds.length<=100&&expenseDraftIds.every(id)&&new Set(expenseDraftIds).size===expenseDraftIds.length,'Invalid saved expenses.');
+   const expenseDrafts=await Promise.all(expenseDraftIds.map(entryId=>tx.get(ref('expenseEntries',entryId))));
+   const expenseEntries=expenseDrafts.map(snapshot=>{const entry=snapshot.data();requireThat(snapshot.exists&&entry.uid===uid&&entry.date===day(),'A saved expense is unavailable.','permission-denied');return {...entry,id:snapshot.id,uid};});
+   requireThat(!expenseEntries.length||expenseAmount===roundMoney(expenseEntries.reduce((sum,entry)=>sum+entry.amount,0)),'Expense total does not match saved entries.');
    const creditDraftIds=Array.isArray(shift.creditEntries)?shift.creditEntries.map(entry=>entry?.id):[];
    const cardDraftIds=Array.isArray(shift.cardEntries)?shift.cardEntries.map(entry=>entry?.id):[];
    requireThat(creditDraftIds.length<=100&&creditDraftIds.every(id)&&new Set(creditDraftIds).size===creditDraftIds.length,'Invalid saved credit entries.');
@@ -120,9 +147,73 @@ export const stationAction=onCall(async request=>{
    requireThat(!creditEntries.length||shift.payment[3]===creditTotal,'Credit payment total does not match saved entries.');
    requireThat(!cardEntries.length||shift.payment[2]===cardTotal,'Card payment total does not match saved transactions.');
    if(shift.payment[3]>0&&!creditEntries.length)requireThat(id(fleetId)&&(await tx.get(ref('fleetAccounts',fleetId))).exists,'Select a valid fleet account.');
-   tx.create(shiftRef,{uid,email:actor.email,employeeId:actor.employeeId,bayId:actor.bayId,pump:bay.pump,date:day(),createdAt:Date.now(),status:'Pending',readings:clean,nozzleIds:nozzles,payment:[shift.payment[0],shift.payment[1],cardEntries.length?cardTotal:shift.payment[2],creditEntries.length?creditTotal:shift.payment[3]],fleetId,creditEntries,cardEntries});
+    tx.create(shiftRef,{uid,email:actor.email,employeeId:actor.employeeId,bayId:actor.bayId,pump:bay.pump,date:day(),createdAt:Date.now(),status:'Pending',readings:clean,nozzleIds:nozzles,payment:[shift.payment[0],shift.payment[1],cardEntries.length?cardTotal:shift.payment[2],creditEntries.length?creditTotal:shift.payment[3]],fleetId,expenseAmount,expenseRemark:shift.expenseRemark.trim(),expenseEntries,advanceEntries,advanceAmount,lubesAmount,lubesEntries,otpAmount,otpEntries,creditEntries,cardEntries});
+   otpDraftIds.forEach(entryId=>tx.delete(ref('otpEntries',entryId)));
+   lubesDraftIds.forEach(entryId=>tx.delete(ref('lubesEntries',entryId)));
+   advanceDraftIds.forEach(entryId=>tx.delete(ref('advanceEntries',entryId)));
+   expenseDraftIds.forEach(entryId=>tx.delete(ref('expenseEntries',entryId)));
    creditDraftIds.forEach(entryId=>tx.delete(ref('creditEntries',entryId)));
    cardDraftIds.forEach(entryId=>tx.delete(ref('cardEntries',entryId)));
+   return {ok:true};
+  }
+  if(p.action==='saveExpense'||p.action==='deleteExpense'){
+   requireThat(actor.role==='dsm','Only a DSM can manage expenses.','permission-denied');
+   if(p.action==='saveExpense'){
+    const entry=p.entry;
+    requireThat(entry&&id(entry.id)&&text(entry.remark,200)&&amount(entry.amount)&&entry.amount>0&&entry.amount===roundMoney(entry.amount)&&entry.date===day(),'Enter a valid expense remark and amount.');
+    tx.create(ref('expenseEntries',entry.id),{uid,remark:entry.remark.trim(),amount:entry.amount,date:day(),createdAt:Date.now()});
+   }else{
+    requireThat(id(p.id),'Choose an expense entry.');
+    const expenseRef=ref('expenseEntries',p.id);
+    const entry=(await tx.get(expenseRef)).data();
+    requireThat(entry?.uid===uid,'This expense is not available.','permission-denied');
+    tx.delete(expenseRef);
+   }
+   return {ok:true};
+  }
+  if(p.action==='saveAdvance'||p.action==='deleteAdvance'){
+   requireThat(actor.role==='dsm','Only a DSM can manage advances.','permission-denied');
+   if(p.action==='saveAdvance'){
+    const entry=p.entry;
+    requireThat(entry&&id(entry.id)&&text(entry.remark,200)&&amount(entry.amount)&&entry.amount>0&&entry.amount===roundMoney(entry.amount)&&entry.date===day(),'Enter a valid advance remark and amount.');
+    tx.create(ref('advanceEntries',entry.id),{uid,remark:entry.remark.trim(),amount:entry.amount,date:day(),createdAt:Date.now()});
+   }else{
+    requireThat(id(p.id),'Choose an advance entry.');
+    const advanceRef=ref('advanceEntries',p.id);
+    const entry=(await tx.get(advanceRef)).data();
+    requireThat(entry?.uid===uid,'This advance is not available.','permission-denied');
+    tx.delete(advanceRef);
+   }
+   return {ok:true};
+  }
+  if(p.action==='saveLubes'||p.action==='deleteLubes'){
+   requireThat(actor.role==='dsm','Only a DSM can manage lubess.','permission-denied');
+   if(p.action==='saveLubes'){
+    const entry=p.entry;
+    requireThat(entry&&id(entry.id)&&text(entry.remark,200)&&amount(entry.amount)&&entry.amount>0&&entry.amount===roundMoney(entry.amount)&&entry.date===day(),'Enter a valid lubes remark and amount.');
+    tx.create(ref('lubesEntries',entry.id),{uid,remark:entry.remark.trim(),amount:entry.amount,date:day(),createdAt:Date.now()});
+   }else{
+    requireThat(id(p.id),'Choose an lubes entry.');
+    const lubesRef=ref('lubesEntries',p.id);
+    const entry=(await tx.get(lubesRef)).data();
+    requireThat(entry?.uid===uid,'This lubes is not available.','permission-denied');
+    tx.delete(lubesRef);
+   }
+   return {ok:true};
+  }
+  if(p.action==='saveOtp'||p.action==='deleteOtp'){
+   requireThat(actor.role==='dsm','Only a DSM can manage otps.','permission-denied');
+   if(p.action==='saveOtp'){
+    const entry=p.entry;
+    requireThat(entry&&id(entry.id)&&text(entry.remark,200)&&amount(entry.amount)&&entry.amount>0&&entry.amount===roundMoney(entry.amount)&&entry.date===day(),'Enter a valid otp remark and amount.');
+    tx.create(ref('otpEntries',entry.id),{uid,remark:entry.remark.trim(),amount:entry.amount,date:day(),createdAt:Date.now()});
+   }else{
+    requireThat(id(p.id),'Choose an otp entry.');
+    const otpRef=ref('otpEntries',p.id);
+    const entry=(await tx.get(otpRef)).data();
+    requireThat(entry?.uid===uid,'This otp is not available.','permission-denied');
+    tx.delete(otpRef);
+   }
    return {ok:true};
   }
   if(p.action==='saveCredit'||p.action==='deleteCredit'||p.action==='saveCard'||p.action==='deleteCard'){

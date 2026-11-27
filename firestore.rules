@@ -35,6 +35,22 @@ service cloud.firestore {
         allow read: if member(stationId) && ownProfile().role == 'dsm'
           && resource.data.uid == request.auth.uid;
       }
+      match /otpEntries/{id} {
+        allow read: if member(stationId) && ownProfile().role == 'dsm'
+          && resource.data.uid == request.auth.uid;
+      }
+      match /lubesEntries/{id} {
+        allow read: if member(stationId) && ownProfile().role == 'dsm'
+          && resource.data.uid == request.auth.uid;
+      }
+      match /advanceEntries/{id} {
+        allow read: if member(stationId) && ownProfile().role == 'dsm'
+          && resource.data.uid == request.auth.uid;
+      }
+      match /expenseEntries/{id} {
+        allow read: if member(stationId) && ownProfile().role == 'dsm'
+          && resource.data.uid == request.auth.uid;
+      }
       match /cardEntries/{id} {
         allow read: if member(stationId) && ownProfile().role == 'dsm'
           && resource.data.uid == request.auth.uid;

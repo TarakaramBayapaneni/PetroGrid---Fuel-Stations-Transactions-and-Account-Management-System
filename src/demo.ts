@@ -1,4 +1,4 @@
-import {empty,nozzles,fuels,fuelTotals,currencyAmount,today, type Staff,type Data,type Role,type Shift,type Table,type Row,type Daily,type Station,type CreditEntry,type CardEntry} from './domain';
+import {empty,nozzles,fuels,fuelTotals,currencyAmount,today, type Staff,type Data,type Role,type Shift,type Table,type Row,type Daily,type Station,type CreditEntry,type CardEntry,type ExpenseEntry} from './domain';
 const stationId='demo-central';
 const roles:Role[]=['admin','manager','dsm'];
 const superOwner:Staff={uid:'superadmin',role:'admin',email:'superadmin@petrogrid.test',stationId,employeeId:'PG-100'};
@@ -16,6 +16,10 @@ export function readDemo(){
  const data=raw?JSON.parse(raw) as Data:structuredClone(seed);
  if(!Array.isArray(data.creditEntries))data.creditEntries=[];
  if(!Array.isArray(data.cardEntries))data.cardEntries=[];
+ if(!Array.isArray(data.expenseEntries))data.expenseEntries=[];
+ if(!Array.isArray(data.advanceEntries))data.advanceEntries=[];
+ if(!Array.isArray(data.lubesEntries))data.lubesEntries=[];
+ if(!Array.isArray(data.otpEntries))data.otpEntries=[];
  if(!data.staff.some(s=>s.uid===superOwner.uid)){
   data.staff=[superOwner,...data.staff];
   localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));
@@ -59,12 +63,73 @@ export async function changeDemo(actor:Staff,action:string,p:Record<string,unkno
   localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));
   return;
  }
+ if(action==='saveExpense'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can save expenses.');
+  const entry=p.entry as ExpenseEntry;
+  if(!entry?.remark?.trim()||entry.remark.trim().length>200||!Number.isFinite(entry.amount)||entry.amount<=0||entry.amount!==currencyAmount(entry.amount))throw Error('Enter a valid expense remark and amount.');
+  data.expenseEntries.push({...entry,remark:entry.remark.trim(),uid:profile.uid,date:today(),createdAt:Date.now()});
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));return;
+ }
+ if(action==='deleteExpense'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can delete expenses.');
+  data.expenseEntries=data.expenseEntries.filter(entry=>!(entry.uid===profile.uid&&entry.id===p.id));
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));return;
+ }
+ if(action==='saveAdvance'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can save advances.');
+  const entry=p.entry as ExpenseEntry;
+  if(!entry?.remark?.trim()||entry.remark.trim().length>200||!Number.isFinite(entry.amount)||entry.amount<=0||entry.amount!==currencyAmount(entry.amount))throw Error('Enter a valid advance remark and amount.');
+  data.advanceEntries.push({...entry,remark:entry.remark.trim(),uid:profile.uid,date:today(),createdAt:Date.now()});
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));return;
+ }
+ if(action==='deleteAdvance'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can delete advances.');
+  data.advanceEntries=data.advanceEntries.filter(entry=>!(entry.uid===profile.uid&&entry.id===p.id));
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));return;
+ }
+ if(action==='saveLubes'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can save lubess.');
+  const entry=p.entry as ExpenseEntry;
+  if(!entry?.remark?.trim()||entry.remark.trim().length>200||!Number.isFinite(entry.amount)||entry.amount<=0||entry.amount!==currencyAmount(entry.amount))throw Error('Enter a valid lubes remark and amount.');
+  data.lubesEntries.push({...entry,remark:entry.remark.trim(),uid:profile.uid,date:today(),createdAt:Date.now()});
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));return;
+ }
+ if(action==='deleteLubes'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can delete lubess.');
+  data.lubesEntries=data.lubesEntries.filter(entry=>!(entry.uid===profile.uid&&entry.id===p.id));
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));return;
+ }
+ if(action==='saveOtp'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can save otps.');
+  const entry=p.entry as ExpenseEntry;
+  if(!entry?.remark?.trim()||entry.remark.trim().length>200||!Number.isFinite(entry.amount)||entry.amount<=0||entry.amount!==currencyAmount(entry.amount))throw Error('Enter a valid otp remark and amount.');
+  data.otpEntries.push({...entry,remark:entry.remark.trim(),uid:profile.uid,date:today(),createdAt:Date.now()});
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));return;
+ }
+ if(action==='deleteOtp'){
+  if(profile.role!=='dsm')throw Error('Only a DSM can delete otps.');
+  data.otpEntries=data.otpEntries.filter(entry=>!(entry.uid===profile.uid&&entry.id===p.id));
+  localStorage.setItem('petrogrid-demo-v1',JSON.stringify(data));return;
+ }
  if(action==='submit'){
   if(profile.role!=='dsm'||!data.dutyBays.some(b=>b.id===profile.bayId&&b.nozzleIds?.join()===nozzles.join()))throw Error('No complete duty bay assigned.');
   const shift=p.shift as Shift;
   if(data.shifts.some(s=>s.id===shift.id&&s.uid===profile.uid))return;
   const creditEntries=(data.creditEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
   const cardEntries=(data.cardEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
+  const otpEntries=(data.otpEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
+  shift.otpEntries=otpEntries.map(entry=>({...entry}));
+  shift.otpAmount=currencyAmount(otpEntries.reduce((sum,entry)=>sum+entry.amount,0));
+  const lubesEntries=(data.lubesEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
+  shift.lubesEntries=lubesEntries.map(entry=>({...entry}));
+  shift.lubesAmount=currencyAmount(lubesEntries.reduce((sum,entry)=>sum+entry.amount,0));
+  const advanceEntries=(data.advanceEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
+  shift.advanceEntries=advanceEntries.map(entry=>({...entry}));
+  shift.advanceAmount=currencyAmount(advanceEntries.reduce((sum,entry)=>sum+entry.amount,0));
+  const expenseEntries=(data.expenseEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===shift.date);
+  shift.expenseEntries=expenseEntries.map(entry=>({...entry}));
+  shift.expenseAmount=currencyAmount(expenseEntries.reduce((sum,entry)=>sum+entry.amount,0));
+  shift.expenseRemark=expenseEntries.map(entry=>entry.remark).join('; ').slice(0,200);
   const creditTotal=currencyAmount(creditEntries.reduce((sum,entry)=>sum+entry.amount,0));
   const cardTotal=currencyAmount(cardEntries.reduce((sum,entry)=>sum+entry.amount,0));
   if(creditEntries.length){
@@ -80,6 +145,10 @@ export async function changeDemo(actor:Staff,action:string,p:Record<string,unkno
   data.shifts.unshift({...shift,uid:profile.uid,email:profile.email,employeeId:profile.employeeId,bayId:profile.bayId!,status:'Pending',createdAt:Date.now(),nozzleIds:[...nozzles]});
   data.creditEntries=(data.creditEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
   data.cardEntries=(data.cardEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
+  data.expenseEntries=(data.expenseEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
+  data.advanceEntries=(data.advanceEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
+  data.lubesEntries=(data.lubesEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
+  data.otpEntries=(data.otpEntries??[]).filter(entry=>entry.uid!==profile.uid||entry.date!==shift.date);
  } else {
   if(profile.role==='dsm')throw Error('Station access denied.');
   if(['station','staff'].includes(action)&&profile.role!=='admin')throw Error('Owner access required.');

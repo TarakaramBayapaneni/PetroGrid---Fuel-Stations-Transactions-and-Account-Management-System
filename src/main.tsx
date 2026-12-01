@@ -22,7 +22,8 @@ const navigation=[
  {path:'/expenses',label:'Station Expenses',icon:Wallet},
 ];
 function App(){
- const [path,setPath]=useState(location.pathname.replace(/\/$/,'')||'/');
+ const initialPath=location.pathname.replace(/\/$/,'')||'/home';
+ const [path,setPath]=useState(initialPath==='/'?'/home':initialPath);
  const [profile,setProfile]=useState<Staff|null>(null);
  const [data,setData]=useState<Data|null>(null);
  const [authReady,setAuthReady]=useState(false);
@@ -40,7 +41,7 @@ function App(){
  },[]);
  useEffect(()=>{
   let cancel=()=>{};let active=true;
-  const pop=()=>{setPath(location.pathname.replace(/\/$/,'')||'/');setDrawer(false);setFeedback(null);};
+  const pop=()=>{const next=location.pathname.replace(/\/$/,'')||'/home';setPath(next==='/'?'/home':next);setDrawer(false);setFeedback(null);};
   window.addEventListener('popstate',pop);
   if(demoModule)void demoModule.then(m=>{if(active){setProfile(m.sessionDemo());setAuthReady(true);}});
   else void firebaseModule!.then(m=>{if(active)cancel=m.observe((account,error)=>{setProfile(account);setAuthError(error??'');setAuthReady(true);});});

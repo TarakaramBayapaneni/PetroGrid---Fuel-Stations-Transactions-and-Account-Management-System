@@ -122,6 +122,10 @@
 .dsm-fleet{margin-top:10px}
 .dsm-submit{width:100%;margin-top:10px}
 .dsm-history-empty{display:flex;align-items:center;gap:12px;padding:13px;background:#f3f6f9;border-radius:8px;color:#465e75}
+.dsm-submitted-lock{display:flex;align-items:flex-start;gap:12px}
+.dsm-submitted-lock>svg{flex:none;color:#16825d;margin-top:2px}
+.dsm-submitted-lock strong{color:#293f54;font-size:.95rem}
+.dsm-submitted-lock p{margin:4px 0 8px}
 .dsm-history-empty strong{color:#293f54;font-size:.9rem}
 .dsm-history-empty p{margin-top:1px;font-size:.83rem}
 .dsm-cash-dialog .dialog-heading{align-items:flex-start}

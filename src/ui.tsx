@@ -42,7 +42,6 @@ export function Home({demo,error,login,help,forgotPassword}:{demo:boolean;help?:
     </details>
    </section>
   </div>
-  <footer className="home-footer"><a href="/">Open blank Daily Record Sheet</a></footer>
  </main>;
 }
 export function Heading({title,description,actions}:{title:string;description?:string;actions?:ReactNode}){

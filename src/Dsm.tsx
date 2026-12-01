@@ -51,6 +51,7 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
  const savedAdvances=(data.advanceEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
  const savedLubes=(data.lubesEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
  const savedOtp=(data.otpEntries??[]).filter(entry=>entry.uid===profile.uid&&entry.date===today());
+ const submittedToday=data.shifts.find(shift=>shift.uid===profile.uid&&shift.date===today());
  const advanceValue=currencyAmount(total(savedAdvances.map(entry=>entry.amount)));
  const creditTotal=currencyAmount(total(savedCredits.map(entry=>entry.amount)));
  const cardTotal=currencyAmount(total(savedCards.map(entry=>entry.amount)));
@@ -132,7 +133,7 @@ export default function Dsm({data,profile,mutate}:{data:Data;profile:Staff;mutat
    </div>
   </section>}
 
-  {!bay?<div className="notice">Your account needs a complete duty bay assignment. Contact your manager.</div>:<form onSubmit={submit} className="dsm-form">
+  {!bay?<div className="notice">Your account needs a complete duty bay assignment. Contact your manager.</div>:submittedToday?<section className="notice dsm-submitted-lock" aria-live="polite"><Check size={20}/><div><strong>Today’s handover has been submitted</strong><p>Your record is locked and has been sent to the manager for verification. You can track its status below.</p><span className={'status '+submittedToday.status.toLowerCase()}>{submittedToday.status}</span></div></section>:<form onSubmit={submit} className="dsm-form">
    <section className="panel dsm-readings" aria-labelledby="readings-title">
     <div className="dsm-section-header">
      <div><h2 id="readings-title">Nozzle readings</h2><p>Enter readings in litres. Leave testing blank if none.</p></div>

@@ -15,14 +15,24 @@ export default function Daily({data,profile,mutate}:{data:Data;profile:Staff|nul
  const collected=total(sheet.payment);
  const difference=round(collected-total(revenue));
  const manager=profile?.role==="manager";
+ const [startDate,setStartDate]=useState(sheet.date);
+ const [endDate,setEndDate]=useState(sheet.date);
+ async function markStaffAttendance(date:string,staffValue:string){
+  const tokens=staffValue.split(/[\n,]+/).map(value=>value.trim().toLowerCase()).filter(Boolean);
+  const entries=data.staff.filter(member=>tokens.includes(member.employeeId.toLowerCase())||tokens.includes(member.email.toLowerCase())||(member.name&&tokens.includes(member.name.toLowerCase()))).map(member=>({uid:member.uid,employeeId:member.employeeId,email:member.email,status:'Present' as const}));
+  if(date&&entries.length)await mutate('attendance',{records:[{id:date,date,entries}]});
+ }
+ const lubesTotal=total(data.lubesEntries.filter(entry=>entry.date>=startDate&&entry.date<=endDate).map(entry=>entry.amount));
  if(manager)return <section className="manager-daily" aria-label="Manager page">
   <Panel title="Station details"><div className="fields five">
-   <label>Station name<input value={sheet.station} onChange={e=>set({station:e.target.value})}/></label>
-   <label>Date<input type="date" required value={sheet.date} onChange={e=>set({date:e.target.value})}/></label>
+   <label>Station name<input value={data.station.name} readOnly aria-readonly="true"/></label>
+   <label>Start date<input type="date" required value={startDate} onChange={e=>{setStartDate(e.target.value);set({date:e.target.value});void markStaffAttendance(e.target.value,sheet.staff);}}/></label>
+   <label>End date<input type="date" required value={endDate} min={startDate} onChange={e=>setEndDate(e.target.value)}/></label>
    <label>Petrol rate (₹/L)<Num label="Petrol rate" value={sheet.rates[0]} onChange={v=>set({rates:[number(v),sheet.rates[1]]})}/></label>
    <label>Diesel rate (₹/L)<Num label="Diesel rate" value={sheet.rates[1]} onChange={v=>set({rates:[sheet.rates[0],number(v)]})}/></label>
-   <label>Shift / staff<input value={sheet.staff} onChange={e=>set({staff:e.target.value})}/></label>
+   <label>Staff (comma-separated)<input placeholder="PG-102, PG-103" value={sheet.staff} onChange={e=>set({staff:e.target.value})} onBlur={()=>void markStaffAttendance(startDate,sheet.staff)}/></label>
   </div></Panel>
+  <div className="daily-pumps"><Panel title="Pump readings" extra={<span className="muted">Litres</span>}><ReadingTable rows={sheet.readings} rates={sheet.rates} disabled={false} update={updateReading}/><div className="summary-strip inner">{['Petrol sales','Diesel sales','Grand total'].map((label,i)=><Metric key={label} label={label} value={money(i===2?total(revenue):revenue[i])} unit={litres(i===2?total(sales):sales[i])+' L'}/>)}<Metric label="Lubes" value={money(lubesTotal)}/></div></Panel></div>
  </section>;
  const hasActivity=collected!==0||total(revenue)!==0||sheet.readings.some(r=>net(r)!==null);
  const reconciliation=hasActivity?(difference===0?"Tallied":difference<0?"Short":"Excess"):"Short / Excess";

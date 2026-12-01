@@ -28,6 +28,12 @@
 .manager-daily .daily-pumps .metric:last-child{background:#fff2da;border-color:#eed6a9}
 .manager-daily .manager-register{scroll-margin-top:14px}
 .manager-register-empty{padding:12px;border-radius:7px;background:#f3f6f9;color:#53677b;font-size:.89rem}
+.attendance-staff{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-top:16px}
+.attendance-staff h3{grid-column:1/-1;margin:0;font-size:1rem;color:#293f54}
+.attendance-person{display:flex;align-items:center;gap:9px;padding:10px 12px;border:1px solid #dce4ec;border-radius:8px;background:#f9fbfc;cursor:pointer}
+.attendance-person input{width:17px;height:17px}
+.attendance-person span{display:grid;gap:2px}.attendance-person small{color:#53677b}
+.attendance-chip{display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0;padding:4px 7px;border-radius:999px;background:#e1f4e9;color:#17613d;font-size:.82rem}
 @media(max-width:950px){.manager-hero{flex-direction:column;gap:12px}.manager-tools{justify-content:flex-start}}
 @media(max-width:560px){.manager-hero{padding:13px}.manager-daily .panel{padding:12px}.manager-overview{gap:6px}.manager-overview>div{padding:7px;flex-direction:column;gap:5px}.manager-overview .manager-kpi-icon{width:25px;height:25px}.manager-overview .manager-kpi-icon svg{width:15px}.manager-overview dt{font-size:.73rem}.manager-overview dd{font-size:.86rem}}
 @media print{.manager-daily{gap:6px}.manager-hero{display:block;padding:0;border:0}.manager-hero h1{font-size:18px}.manager-context{display:none}.manager-daily .panel{padding:6px 8px}.manager-daily .daily-pumps table{min-width:0}.manager-daily .daily-pumps thead th{padding-block:3px}}

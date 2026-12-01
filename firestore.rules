@@ -60,7 +60,7 @@ service cloud.firestore {
           && resource.data.uid == request.auth.uid;
       }
       match /{table}/{id} {
-        allow read: if table in ['dailyRecords','tanks','deliveries','fleetAccounts','expenses','staff'] && supervisor(stationId);
+        allow read: if table in ['dailyRecords','attendance','tanks','deliveries','fleetAccounts','expenses','staff'] && supervisor(stationId);
       }
     }
   }

@@ -4,6 +4,7 @@ import {ClipboardList,ClipboardCheck,LayoutDashboard,UsersRound,Layers,Truck,Wal
 import {allowed,destinations,empty,type Staff,type Data} from './domain';
 import {Brand,Heading,Home} from './ui';
 import Daily from './Daily';
+import Attendance from './Attendance';
 import Dsm from './Dsm';
 import {Ledger,Roster,Shifts,Station} from './Operations';
 import './style.css';
@@ -14,6 +15,7 @@ const firebaseModule=demo?null:import('./firebase');
 const navigation=[
  {path:'/station',label:'Station Settings',icon:Settings},
  {path:'/daily',label:'Daily Record Sheet',icon:ClipboardList},
+ {path:'/attendance',label:'Attendance',icon:CheckCircle2},
  {path:'/shifts',label:'Shift Operations',icon:LayoutDashboard},
  {path:'/verification',label:'Shift Verification',icon:ClipboardCheck},
  {path:'/roster',label:'Dispenser Roster',icon:UsersRound},
@@ -105,6 +107,7 @@ function App(){
  else if(!data)content=<p className="empty">Loading station data…</p>;
  else if(path==='/duty')content=<Dsm data={data} profile={profile} mutate={mutate}/>;
  else if(path==='/daily')content=<Daily data={data} profile={profile} mutate={mutate}/>;
+ else if(path==='/attendance')content=<Attendance data={data} mutate={mutate}/>;
  else if(path==='/station')content=<Station data={data} mutate={mutate}/>;
  else if(path==='/shifts'||path==='/verification')content=<Shifts data={data} profile={profile} mutate={mutate} verify={path==='/verification'}/>;
  else if(path==='/roster')content=<Roster data={data} admin={profile.role==='admin'} mutate={mutate}/>;

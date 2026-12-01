@@ -63,7 +63,7 @@ export async function load(profile:Staff):Promise<Data>{
   data.fleetAccounts=fleet.docs.map(d=>({id:d.id,name:String(d.data().name),amount:0}));
   return data;
  }
- await Promise.all((['shifts','dailyRecords','tanks','deliveries','fleetAccounts','expenses','dutyBays','staff'] as const).map(async key=>{
+ await Promise.all((['shifts','dailyRecords','attendance','tanks','deliveries','fleetAccounts','expenses','dutyBays','staff'] as const).map(async key=>{
   const snapshot=await getDocs(collection(database,base+'/'+key));
   if(key==='dailyRecords'){
    data.dailyRecords=snapshot.docs.map(d=>{

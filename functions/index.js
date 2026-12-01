@@ -60,6 +60,18 @@ function recordFields(record){
  requireThat(typeof record.finalized==='boolean'&&(!record.finalized||(text(record.station)&&record.rates.every(rate=>rate>0))),'Enter a station and both fuel rates before finalizing.');
  return {date:record.date,station:record.station,staff:record.staff,rates:record.rates,readings:readings(record.readings,8,false),payment:record.payment,stock:record.stock.map(([opening,purchases,actual])=>({opening,purchases,actual})),expenses:record.expenses,remarks:record.remarks,signoffs:record.signoffs,finalized:record.finalized};
 }
+function attendanceRecords(records){
+ requireThat(Array.isArray(records)&&records.length>0&&records.length<=366,'Supply at least one attendance date.');
+ return records.map(record=>{
+  requireThat(record&&date(record.id)&&record.id===record.date&&Array.isArray(record.entries),'Supply valid attendance records.');
+  requireThat(record.entries.length<=200,'Too many staff entries for one attendance date.');
+  const entries=record.entries.map(entry=>{
+   requireThat(entry&&id(entry.uid)&&text(entry.employeeId,40)&&text(entry.email,320)&&entry.status==='Present','Supply valid attendance staff.');
+   return {uid:entry.uid,employeeId:entry.employeeId.trim(),email:entry.email.trim().toLowerCase(),status:'Present'};
+  });
+  return {date:record.date,entries};
+ });
+}
 export const stationAction=onCall(async request=>{
  const token=request.auth?.token;
  requireThat(token?.email_verified&&typeof token.email==='string','Verify your email and sign in.','unauthenticated');
@@ -335,6 +347,11 @@ export const stationAction=onCall(async request=>{
     const previous=(await tx.get(recordRef)).data();
     requireThat(!previous?.finalized||admin,'This daily record is already finalized.','permission-denied');
     tx.set(recordRef,record);
+    break;
+   }
+   case 'attendance': {
+    const records=attendanceRecords(p.records);
+    for(const record of records)tx.set(ref('attendance',record.date),record);
     break;
    }
    case 'deleteDaily':

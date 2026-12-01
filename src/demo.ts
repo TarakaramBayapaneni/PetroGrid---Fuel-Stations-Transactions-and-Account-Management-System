@@ -14,6 +14,7 @@ export function sessionDemo(){return readDemo().staff.find(s=>s.uid===sessionSto
 export function readDemo(){
  const raw=localStorage.getItem('petrogrid-demo-v1');
  const data=raw?JSON.parse(raw) as Data:structuredClone(seed);
+ if(!Array.isArray(data.attendance))data.attendance=[];
  if(!Array.isArray(data.creditEntries))data.creditEntries=[];
  if(!Array.isArray(data.cardEntries))data.cardEntries=[];
  if(!Array.isArray(data.upiEntries))data.upiEntries=[];
@@ -216,6 +217,12 @@ export async function changeDemo(actor:Staff,action:string,p:Record<string,unkno
    const previous=data.dailyRecords.find(r=>r.id===record.id);
    if(previous?.finalized&&profile.role!=='admin')throw Error('This record is finalized.');
    if(previous)Object.assign(previous,record);else data.dailyRecords.unshift(record);
+  }
+  if(action==='attendance'){
+   for(const record of (p.records as Data['attendance'])){
+    const previous=data.attendance.find(r=>r.id===record.id);
+    if(previous)Object.assign(previous,record);else data.attendance.unshift(record);
+   }
   }
   if(action==='deleteDaily'){
    if(profile.role!=='admin')throw Error('Owner access required.');

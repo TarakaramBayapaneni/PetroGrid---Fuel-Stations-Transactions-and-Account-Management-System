@@ -15,6 +15,15 @@ export default function Daily({data,profile,mutate}:{data:Data;profile:Staff|nul
  const collected=total(sheet.payment);
  const difference=round(collected-total(revenue));
  const manager=profile?.role==="manager";
+ if(manager)return <section className="manager-daily" aria-label="Manager page">
+  <Panel title="Station details"><div className="fields five">
+   <label>Station name<input value={sheet.station} onChange={e=>set({station:e.target.value})}/></label>
+   <label>Date<input type="date" required value={sheet.date} onChange={e=>set({date:e.target.value})}/></label>
+   <label>Petrol rate (₹/L)<Num label="Petrol rate" value={sheet.rates[0]} onChange={v=>set({rates:[number(v),sheet.rates[1]]})}/></label>
+   <label>Diesel rate (₹/L)<Num label="Diesel rate" value={sheet.rates[1]} onChange={v=>set({rates:[sheet.rates[0],number(v)]})}/></label>
+   <label>Shift / staff<input value={sheet.staff} onChange={e=>set({staff:e.target.value})}/></label>
+  </div></Panel>
+ </section>;
  const hasActivity=collected!==0||total(revenue)!==0||sheet.readings.some(r=>net(r)!==null);
  const reconciliation=hasActivity?(difference===0?"Tallied":difference<0?"Short":"Excess"):"Short / Excess";
  function autofill(){
